@@ -31,7 +31,7 @@ const todayKST = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 
 const clean = (s) =>
   String(s ?? '')
     .replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&')
     .replace(/[ \t\r]+/g, ' ').replace(/\n\s*/g, '\n').trim();
 const short = (s, n) => { const t = clean(s); return t.length > n ? t.slice(0, n) + '…' : t; };
 
