@@ -45,6 +45,10 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: node scripts/collect.mjs
 
+      - name: 공제회·공직유관단체·지방공기업 공고 수집 (나라일터·클린아이 잡플러스)
+        continue-on-error: true
+        run: node scripts/collect-more.mjs
+
       - name: 대기업·중견기업 생산직 공고 수집
         continue-on-error: true
         run: node scripts/collect-private.mjs
