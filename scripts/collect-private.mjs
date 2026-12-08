@@ -12,6 +12,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { extractCerts } from './certs.mjs';
+import { needsLicense } from './pro.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(ROOT, 'docs/data/private.json');
@@ -113,7 +114,7 @@ async function main() {
     }
   }
   const uniq = [...new Map(list.map((r) => [r.id, r])).values()];
-  const tech = uniq.filter((r) => TECH.test(r.title) && !NON_TECH.test(r.title));
+  const tech = uniq.filter((r) => TECH.test(r.title) && !NON_TECH.test(r.title) && !needsLicense(r));
   console.log(`대기업·중견 고졸 공고 ${uniq.length}건 → 생산·기술직 ${tech.length}건`);
 
   let fetched = 0;

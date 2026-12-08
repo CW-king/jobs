@@ -6,6 +6,8 @@
 // 판단 근거는 제목과 응시자격 글만 씁니다. 우대조건의 "고졸자·고졸인재"는 가산점 항목이라
 // 전형으로 보지 않고 "고졸우대" 태그로만 붙입니다.
 
+import { needsLicense } from './pro.mjs';
+
 const TITLE = /고졸|특성화\s*고|마이스터\s*고|직업계\s*고/;
 const QUAL = [
   /특성화\s*고/, /마이스터\s*고/, /직업계\s*고/, /산업\s*수요\s*맞춤형\s*고/,
@@ -24,8 +26,9 @@ export function classify(job) {
   return '고졸가능';
 }
 
-// 학생에게 맞지 않는 공고(경력 전용) 걸러내기
+// 학생에게 맞지 않는 공고(경력 전용, 의사·간호사·교사처럼 전문 면허가 필요한 공고) 걸러내기
 export function isStudentFriendly(job) {
+  if (needsLicense(job)) return false;
   return !(job.recruitType && job.recruitType.trim() === '경력');
 }
 

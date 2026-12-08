@@ -19,6 +19,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tagsOf } from './classify.mjs';
 import { extractCerts } from './certs.mjs';
+import { needsLicense } from './pro.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(ROOT, 'docs/data/more.json');
@@ -63,6 +64,7 @@ const SP = /특성화\s*고|마이스터\s*고|직업계\s*고|고졸\s*(제한|
 
 function judge(j) {
   if (NOT_TITLE.test(j.title)) return null;
+  if (needsLicense(j)) return null; // 의사·간호사·교사처럼 전문 면허가 필요한 공고
   if (/경력/.test(j.recruitType || '') && !/신입/.test(j.recruitType || '')) return null;
   if (/비상임/.test(j.hireType || '')) return null;
   const text = `${j.title} ${j.qualification || ''}`;
