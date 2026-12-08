@@ -81,6 +81,10 @@ aside{display:flex;flex-direction:column;gap:14px;position:sticky;top:calc(env(s
 .sectors button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-ink)}
 .sectors button .n{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink-2)}
 .sectors button svg{color:var(--accent)}
+.sectors .grp{margin:0;padding:12px 16px 6px;font-size:13px;font-weight:700;color:var(--ink-2);border-top:1px solid var(--line-soft)}
+.sectors .grp small{font-weight:500;margin-left:4px}
+.sectors button[aria-pressed="true"]::after{content:"✓";margin-left:6px;font-weight:800}
+.sectors button.clr{color:var(--ink-2);font-size:14px;justify-content:center}
 .tip{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:13px;color:var(--ink-2)}
 .tip b{color:var(--ink)}
 
@@ -184,7 +188,7 @@ button.chip.cert:hover{outline:2px solid var(--accent)}
 @media (max-width:620px){.cert-row{grid-template-columns:minmax(0,1fr) auto}.cbar{grid-column:1/-1;grid-row:2}.cfilters{grid-template-columns:1fr}}
 
 @media (max-width:1180px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:1fr 1fr 1fr}.filters .search{grid-column:1/-1}.tagline{display:none}}
-@media (max-width:860px){.page{grid-template-columns:1fr}aside{position:static}.sectors{display:flex;overflow-x:auto;border-radius:12px}.sectors h2{display:none}.sectors button{border-top:0;border-left:1px solid var(--line-soft);white-space:nowrap;width:auto;padding:10px 14px}.sectors button:first-of-type{border-left:0}.tip{display:none}.nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}}
+@media (max-width:860px){.page{grid-template-columns:1fr}aside{position:static}.sectors{display:flex;overflow-x:auto;border-radius:12px}.sectors h2{display:none}.sectors button{border-top:0;border-left:1px solid var(--line-soft);white-space:nowrap;width:auto;padding:10px 14px}.sectors button:first-of-type{border-left:0}.sectors .grp{display:none}.tip{display:none}.nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}}
 @media (max-width:620px){.grid{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}.reset{width:auto;height:44px}.nav a{padding:7px 9px;font-size:13px}.total strong{font-size:28px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -217,9 +221,7 @@ button.chip.cert:hover{outline:2px solid var(--accent)}
   <div class="brand"><svg class="i"><use href="#ic-bank"/></svg><h1><em>채용</em>공고판</h1></div>
   <div class="tagline">고졸·특성화고 학생을 위한 공공기관·공제회·지방공기업·대기업 생산직 공고, 2시간마다 자동 업데이트</div>
   <nav class="nav" aria-label="주요 메뉴">
-    <a href="#list"><svg class="i"><use href="#ic-home"/></svg>공공기관</a>
-    <a href="#more"><svg class="i"><use href="#ic-users"/></svg>공제회·지방공기업</a>
-    <a href="#private"><svg class="i"><use href="#ic-factory"/></svg>대기업 생산직</a>
+    <a href="#list"><svg class="i"><use href="#ic-list"/></svg>전체 공고</a>
     <a href="#certs"><svg class="i"><use href="#ic-award"/></svg>자격증 정리</a>
     <a href="#favorites"><svg class="i"><use href="#ic-star"/></svg>즐겨찾기<span class="cnt" id="fav-n"></span></a>
     <a href="#guide"><svg class="i"><use href="#ic-cap"/></svg>취업 준비 안내</a>
@@ -229,7 +231,7 @@ button.chip.cert:hover{outline:2px solid var(--accent)}
 <div class="page gut">
   <aside>
     <div class="total"><div class="ic"><svg class="i"><use href="#ic-bag"/></svg></div><div><small id="total-label">접수 중인 공고</small><strong id="total">0<span>건</span></strong><span class="upd" id="upd">불러오는 중…</span></div></div>
-    <nav class="sectors" aria-label="분류별 보기"><h2>분류별 보기</h2><div id="cat-list" style="display:contents"></div></nav>
+    <nav class="sectors" aria-label="골라 보기"><h2>골라 보기</h2><div id="cat-list" style="display:contents"></div></nav>
     <div class="tip" id="tip"></div>
   </aside>
 
@@ -315,7 +317,10 @@ const days=e=>e?Math.round((Date.parse(e)-Date.parse(today))/864e5):null;
 const recent=j=>{const d=days(j.start);return d!==null&&d>=-2&&d<=0};
 const ALL=()=>[...PUB,...MORE,...PRI];
 const short=s=>(s||'').replace(/^20/,'').replace(/-/g,'.');
-const regionsOf=j=>String(j.region||'').split(/[,\/·]|\s외\s*\d+/).map(s=>s.trim().split(' ')[0]).filter(Boolean);
+// 출처마다 다른 지역 이름(경기도·경기, 충청남도·충남 …)을 짧은 시·도 이름으로 통일
+const SIDO=[['전남광주',/전남광주/],['서울',/서울/],['부산',/부산/],['대구',/대구/],['인천',/인천/],['광주',/광주/],['대전',/대전/],['울산',/울산/],['세종',/세종/],['경기',/경기/],['강원',/강원/],['충북',/충청북|충북/],['충남',/충청남|충남/],['전북',/전라북|전북/],['전남',/전라남|전남/],['경북',/경상북|경북/],['경남',/경상남|경남/],['제주',/제주/],['전국',/전국|지역무관|무관/]];
+const sido=p=>(SIDO.find(([,re])=>re.test(p))||[p])[0];
+const regionsOf=j=>[...new Set(String(j.region||'').split(/[,\/·]|\s외\s*\d+/).map(s=>s.trim().split(' ')[0]).filter(Boolean).map(sido))];
 const soon=j=>{const d=days(j.end);return d!==null&&d<=7};
 
 // 자격증 분야 나누기
@@ -329,51 +334,47 @@ const FIELDS=[
 ];
 const fieldOf=c=>(FIELDS.find(([,re])=>re.test(c))||['기타'])[0];
 
+// 기관 종류: 여러 개를 골라 함께 볼 수 있음(아무것도 안 고르면 전체)
+const TYPES=[
+  {id:'pub',name:'공공기관 (공기업 등)',icon:'ic-bank',f:j=>j.kind==='pub'},
+  {id:'nara',name:'공제회·공직유관단체',icon:'ic-users',f:j=>j.kind==='more'&&j.group==='공직유관·공제회'},
+  {id:'local',name:'지방공사·공단',icon:'ic-home',f:j=>j.kind==='more'&&j.group==='지방공기업'},
+  {id:'fund',name:'지방 출자·출연기관',icon:'ic-users',f:j=>j.kind==='more'&&j.group==='지방 출자·출연기관'},
+  {id:'big',name:'대기업 생산·기술직',icon:'ic-factory',f:j=>j.kind==='pri'&&j.companyType==='대기업'},
+  {id:'mid',name:'중견기업 생산·기술직',icon:'ic-factory',f:j=>j.kind==='pri'&&j.companyType!=='대기업'},
+];
+// 조건: 고른 조건을 모두 만족하는 공고만
+const CONDS=[
+  {id:'sp',name:'특성화·고졸 전형·우대',icon:'ic-cap',f:j=>j.track==='특성화'||(j.tags||[]).includes('고졸우대')},
+  {id:'reg',name:'정규직·무기계약',icon:'ic-bag',f:j=>(j.tags||[]).some(t=>t==='정규직'||t==='무기계약')},
+  {id:'near',name:'충남·대전·세종',icon:'ic-pin',f:j=>/충남|충청남도|대전|세종/.test(j.region||'')},
+  {id:'cert',name:'자격증 언급 공고',icon:'ic-award',f:j=>(j.certs||[]).length>0},
+  {id:'soon',name:'마감 임박 (7일)',icon:'ic-clock',f:soon},
+  {id:'new',name:'새로 올라온 공고',icon:'ic-spark',f:recent},
+];
+let selT=new Set(store.get('jobs-types',[])),selC=new Set(store.get('jobs-conds',[]));
+const saveSel=()=>{store.set('jobs-types',[...selT]);store.set('jobs-conds',[...selC])};
+const passT=j=>!selT.size||TYPES.some(t=>selT.has(t.id)&&t.f(j));
+const passC=(j,skip)=>[...selC].every(id=>id===skip||(CONDS.find(c=>c.id===id)||{f:()=>true}).f(j));
 const VIEWS={
-  list:{title:'공공기관 고졸 공고',src:()=>PUB,tip:'<b>특성화·고졸 전형</b>은 제목이나 응시자격에 특성화고·마이스터고·고졸 전형 등의 표현이 있는 공고입니다. <b>고졸 가산점 우대</b>는 우대조건에 고졸자가 들어 있는 공고, <b>고졸 지원 가능</b>은 학력 조건에 고졸(또는 학력무관)이 포함된 공고입니다.',
-    cats:[
-      {id:'all',name:'전체 공고',icon:'ic-list',f:()=>true},
-      {id:'sp',name:'특성화·고졸 전형',icon:'ic-cap',f:j=>j.track==='특성화'},
-      {id:'pref',name:'고졸 가산점 우대',icon:'ic-star',f:j=>(j.tags||[]).includes('고졸우대')},
-      {id:'reg',name:'정규직·무기계약',icon:'ic-bag',f:j=>(j.tags||[]).some(t=>t==='정규직'||t==='무기계약')},
-      {id:'cert',name:'자격증 언급 공고',icon:'ic-award',f:j=>(j.certs||[]).length>0},
-      {id:'soon',name:'마감 임박 (7일)',icon:'ic-clock',f:soon},
-      {id:'new',name:'새로 올라온 공고',icon:'ic-spark',f:recent},
-    ],hire:['정규직','무기계약','채용형인턴','체험형인턴','계약직']},
-  more:{title:'공제회·공직유관·지방공기업',src:()=>MORE,tip:'잡알리오에 안 올라오는 <b>공제회·공직유관단체·특수법인</b>(나라일터)과 <b>지방공사·공단·출자출연기관</b>(클린아이 잡플러스) 공고입니다. 임원·경력직·전문직 공고와 대졸 이상만 뽑는 공고는 뺐어요. 학력 조건이 공고문(첨부파일)에만 있는 경우가 많으니 원문을 꼭 확인하세요.',
-    cats:[
-      {id:'all',name:'전체 공고',icon:'ic-list',f:()=>true},
-      {id:'nara',name:'공제회·공직유관단체',icon:'ic-bank',f:j=>j.group==='공직유관·공제회'},
-      {id:'local',name:'지방공사·공단',icon:'ic-home',f:j=>j.group==='지방공기업'},
-      {id:'fund',name:'지방 출자·출연기관',icon:'ic-users',f:j=>j.group==='지방 출자·출연기관'},
-      {id:'chn',name:'충남·대전·세종',icon:'ic-pin',f:j=>/충남|충청남도|대전|세종/.test(j.region||'')},
-      {id:'sp',name:'특성화·고졸 전형·우대',icon:'ic-cap',f:j=>j.track==='특성화'||(j.tags||[]).includes('고졸우대')},
-      {id:'reg',name:'정규직·무기계약',icon:'ic-bag',f:j=>(j.tags||[]).some(t=>t==='정규직'||t==='무기계약')},
-      {id:'soon',name:'마감 임박 (7일)',icon:'ic-clock',f:soon},
-      {id:'new',name:'새로 올라온 공고',icon:'ic-spark',f:recent},
-    ],hire:['정규직','무기계약','체험형인턴','계약직']},
-  private:{title:'대기업·중견 생산·기술직',src:()=>PRI,tip:'고용24에 올라온 <b>대기업·중견기업</b> 공고 중 학력 조건에 <b>고졸</b>이 있고, 제목이 생산·설비·정비·전기·기계·품질 같은 기술직인 공고만 모았습니다. 회사 채용 홈페이지에만 올리는 공채나 학교 추천 채용은 빠질 수 있어요.',
-    cats:[
-      {id:'all',name:'전체 공고',icon:'ic-list',f:()=>true},
-      {id:'big',name:'대기업',icon:'ic-bank',f:j=>j.companyType==='대기업'},
-      {id:'mid',name:'중견기업',icon:'ic-factory',f:j=>j.companyType==='중견기업'},
-      {id:'new1',name:'신입 가능',icon:'ic-cap',f:j=>/신입|관계없음|무관/.test(j.career||'')},
-      {id:'cert',name:'자격증 언급 공고',icon:'ic-award',f:j=>(j.certs||[]).length>0},
-      {id:'soon',name:'마감 임박 (7일)',icon:'ic-clock',f:soon},
-      {id:'new',name:'새로 올라온 공고',icon:'ic-spark',f:recent},
-    ],hire:['대기업','중견기업']},
+  list:{title:'접수 중인 공고',src:()=>ALL(),
+    tip:'왼쪽에서 <b>기관 종류</b>를 여러 개 고르면 그 종류만 함께 보여 주고, <b>조건</b>을 고르면 그 조건을 모두 만족하는 공고만 보여 줘요. 고른 설정은 이 기기에 기억돼요. 공공기관은 잡알리오, 공제회·공직유관단체는 나라일터, 지방공사·공단·출자출연기관은 클린아이 잡플러스, 대기업·중견기업은 고용24 공고입니다.',
+    hire:['정규직','무기계약','채용형인턴','체험형인턴','계약직']},
 };
-
 function renderCats(){
-  const v=VIEWS[view];
-  if(!v){$('#cat-list').innerHTML='';return}
-  $('#cat-list').innerHTML=v.cats.map(c=>`<button type="button" data-cat="${c.id}" aria-pressed="${c.id===cat}">${ic(c.icon)}${c.name}<span class="n">${v.src().filter(c.f).length}</span></button>`).join('');
+  if(view!=='list'){$('#cat-list').innerHTML='';return}
+  const all=ALL();
+  const btn=(c,on,n,attr)=>`<button type="button" ${attr}="${c.id}" aria-pressed="${on}">${ic(c.icon)}${c.name}<span class="n">${n}</span></button>`;
+  $('#cat-list').innerHTML='<h3 class="grp">기관 종류<small>여러 개 고를 수 있어요</small></h3>'
+    +TYPES.map(t=>btn(t,selT.has(t.id),all.filter(j=>t.f(j)&&passC(j)).length,'data-type')).join('')
+    +'<h3 class="grp">조건<small>고른 조건을 모두 만족</small></h3>'
+    +CONDS.map(c=>btn(c,selC.has(c.id),all.filter(j=>passT(j)&&passC(j,c.id)&&c.f(j)).length,'data-cond')).join('')
+    +(selT.size||selC.size?`<button type="button" class="clr" data-clear="1">${ic('ic-refresh')}고른 것 모두 풀기</button>`:'');
 }
 function baseList(){
   if(view==='favorites')return ALL().filter(j=>favs.has(j.uid));
   if(view==='cert')return ALL().filter(j=>(j.certs||[]).includes(certSel));
-  const v=VIEWS[view];const c=v.cats.find(x=>x.id===cat)||v.cats[0];
-  return v.src().filter(c.f);
+  return ALL().filter(j=>passT(j)&&passC(j));
 }
 function filtered(){
   const q=$('#q').value.trim().toLowerCase(),r=$('#f-region').value,h=$('#f-hire').value,sort=$('#f-sort').value;
@@ -391,7 +392,8 @@ function ddayChip(j){
   const cls=d<=3?'hot':d<=7?'warn':'';
   return `<span class="dday ${cls}">${d===0?'오늘 마감':'D-'+d}</span>`;
 }
-const trackChip=j=>j.kind==='more'?(j.track==='특성화'?'<span class="chip sp">특성화·고졸 전형</span>':`<span class="chip">${esc(j.kindName||j.group)}</span>`):j.kind==='pri'?`<span class="chip ${j.companyType==='대기업'?'sp':''}">${esc(j.companyType)}</span>`:(j.track==='특성화'?'<span class="chip sp">특성화·고졸 전형</span>':'<span class="chip">고졸 지원 가능</span>');
+const typeName=j=>j.kind==='pub'?'공공기관':j.kind==='pri'?(j.companyType||'기업'):(j.group==='공직유관·공제회'?'공제회·공직유관':(j.kindName||j.group));
+const trackChip=j=>(j.track==='특성화'?'<span class="chip sp">특성화·고졸 전형</span>':'')+`<span class="chip">${esc(typeName(j))}</span>`;
 const certChips=(j,n)=>{const c=j.certs||[];if(!c.length)return '';const s=c.slice(0,n).map(x=>`<span class="chip cert">${ic('ic-award')}${esc(x)}</span>`).join('');return s+(c.length>n?`<span class="chip cert">+${c.length-n}</span>`:'')};
 function card(j){
   const fav=favs.has(j.uid);
@@ -423,10 +425,11 @@ function renderList(){
   let html='';
   if(!list.length){
     html=`<div class="empty">${view==='favorites'?'아직 저장한 공고가 없어요. 카드의 ☆ 저장 버튼을 눌러 보세요.':'조건에 맞는 공고가 없어요. 검색어나 필터를 바꿔 보세요.'}</div>`;
-  }else if((view==='list'||view==='more')&&cat==='all'){
+  }else if(view==='list'){
     const sp=list.filter(j=>j.track==='특성화'),hs=list.filter(j=>j.track!=='특성화');
     if(sp.length)html+=`<h2 class="sec-title">특성화·고졸 전형<span>${sp.length}건 · 고졸 전형이 따로 있거나 특성화고 대상인 공고</span></h2>`+sp.map(card).join('');
-    if(hs.length)html+=(view==='more'?`<h2 class="sec-title">지원해 볼 만한 공고<span>${hs.length}건 · 임원·경력직·전문직·대졸 전용 공고를 뺀 목록</span></h2>`:`<h2 class="sec-title">고졸 지원 가능<span>${hs.length}건 · 학력 조건에 고졸이 포함된 공고</span></h2>`)+hs.map(card).join('');
+    if(hs.length&&sp.length)html+=`<h2 class="sec-title">그 밖의 공고<span>${hs.length}건</span></h2>`;
+    if(hs.length)html+=hs.map(card).join('');
   }else if(view==='cert'||view==='favorites'){
     const a=list.filter(j=>j.kind==='pub'),m=list.filter(j=>j.kind==='more'),b=list.filter(j=>j.kind==='pri');
     if(a.length)html+=`<h2 class="sec-title">공공기관<span>${a.length}건</span></h2>`+a.map(card).join('');
@@ -498,7 +501,8 @@ function route(){
   let h=(location.hash||'#list').slice(1);
   // 다른 페이지에서 '#cert=자격증이름'으로 바로 들어올 수 있게
   if(h.startsWith('cert=')){const c=decodeURIComponent(h.slice(5));if(c&&c!==certSel){certSel=c;view=''}h='cert'}
-  let next=['list','more','private','favorites','certs','guide','cert'].includes(h)?h:'list';
+  if(h==='more'||h==='private'){selT=new Set(h==='more'?['nara','local','fund']:['big','mid']);selC.clear();saveSel();history.replaceState(null,'','#list');h='list'}
+  let next=['list','favorites','certs','guide','cert'].includes(h)?h:'list';
   if(next==='cert'&&!certSel){location.hash='#certs';return}
   if(next!==view){view=next;cat='all';$('#q').value='';setFilterOptions()}
   const isList=!['certs','guide'].includes(view);
@@ -515,8 +519,11 @@ document.addEventListener('click',e=>{
   if(f){e.stopPropagation();const id=f.dataset.fav;favs.has(id)?favs.delete(id):favs.add(id);store.set('jobs-favs',[...favs]);route();return}
   const ce=e.target.closest('[data-cert]');
   if(ce){certSel=ce.dataset.cert;closeDetail();if(location.hash==='#cert'){view='';route()}else location.hash='#cert';window.scrollTo(0,0);return}
-  const c=e.target.closest('[data-cat]');
-  if(c){cat=c.dataset.cat;route();return}
+  const ty=e.target.closest('[data-type]');
+  if(ty){const id=ty.dataset.type;selT.has(id)?selT.delete(id):selT.add(id);saveSel();route();return}
+  const co=e.target.closest('[data-cond]');
+  if(co){const id=co.dataset.cond;selC.has(id)?selC.delete(id):selC.add(id);saveSel();route();return}
+  if(e.target.closest('[data-clear]')){selT.clear();selC.clear();saveSel();route();return}
   if(e.target.closest('#cert-clear')){location.hash='#certs';return}
   const k=e.target.closest('.card');if(k){openDetail(k.dataset.id);return}
   if(e.target.id==='overlay'||e.target.id==='close')closeDetail();
@@ -527,7 +534,7 @@ document.addEventListener('keydown',e=>{
 });
 ['q','f-region','f-hire','f-sort'].forEach(id=>$('#'+id).addEventListener('input',renderList));
 ['cq','cfield'].forEach(id=>$('#'+id).addEventListener('input',renderCerts));
-$('#reset').addEventListener('click',()=>{$('#q').value='';$('#f-region').value='';$('#f-hire').value='';$('#f-sort').value='end';cat='all';route()});
+$('#reset').addEventListener('click',()=>{$('#q').value='';$('#f-region').value='';$('#f-hire').value='';$('#f-sort').value='end';selT.clear();selC.clear();saveSel();route()});
 addEventListener('hashchange',route);
 
 const load=u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():{jobs:[]}).catch(()=>({jobs:[]}));
